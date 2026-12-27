@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+[[mods]]
+modId="xpshopsimple"
+version="1.0.0"
+displayName="Simple XP Shop"
+description="Buy items with XP levels."
+[[dependencies.xpshopsimple]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
