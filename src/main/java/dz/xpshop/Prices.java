@@ -30,6 +30,15 @@ public class Prices {
         SPEC = b.build();
     }
 
+    // qty = number of items (1-64). Discount starts at 3 items (15%) and grows smoothly to 35% at 64.
+    static boolean validQty(int qty) { return qty >= 1 && qty <= 64; }
+
+    static int total(Offer o, int qty) {
+        double off = qty < 3 ? 0 : 0.15 + 0.20 * (qty - 3) / 61.0;
+        double price = (double) o.cost() * qty / o.count() * (1 - off);
+        return Math.max(1, (int) Math.ceil(price - 1e-9));
+    }
+
     public static boolean allowed(Item item) {
         if (item == Items.AIR) return false;
         if (!ALLOW_GEAR.get() && (item instanceof TieredItem || item instanceof ArmorItem

@@ -25,22 +25,23 @@ public class XpShop {
         NET.registerMessage(0, Buy.class, Buy::write, Buy::read, Buy::handle);
     }
 
-    public record Buy(ResourceLocation id) {
-        void write(FriendlyByteBuf buf) { buf.writeResourceLocation(id); }
-        static Buy read(FriendlyByteBuf buf) { return new Buy(buf.readResourceLocation()); }
+    public record Buy(ResourceLocation id, int qty) {
+        void write(FriendlyByteBuf buf) { buf.writeResourceLocation(id); buf.writeVarInt(qty); }
+        static Buy read(FriendlyByteBuf buf) { return new Buy(buf.readResourceLocation(), buf.readVarInt()); }
 
         void handle(Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer p = ctx.get().getSender();
                 var item = ForgeRegistries.ITEMS.getValue(id);
-                if (p == null || item == null || !Prices.allowed(item)) return;
+                if (p == null || item == null || !Prices.allowed(item) || !Prices.validQty(qty)) return;
                 Prices.Offer o = Prices.offer(item);
-                if (p.experienceLevel < o.cost()) {
+                int cost = Prices.total(o, qty);
+                if (p.experienceLevel < cost) {
                     p.displayClientMessage(Component.literal("لفلك ما يكفي"), true);
                     return;
                 }
-                p.giveExperienceLevels(-o.cost());
-                int left = o.count();
+                p.giveExperienceLevels(-cost);
+                int left = qty;
                 while (left > 0) {
                     ItemStack stack = new ItemStack(item);
                     int n = Math.min(left, stack.getMaxStackSize());
