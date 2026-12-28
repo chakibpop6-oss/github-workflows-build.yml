@@ -40,7 +40,13 @@ public class XpShop {
                     p.displayClientMessage(Component.literal("لفلك ما يكفي"), true);
                     return;
                 }
+                if (!Prices.hasRoom(p, item, qty)) {
+                    p.displayClientMessage(Component.literal("ما فيه مكان في الحقيبة"), true);
+                    return;
+                }
                 p.giveExperienceLevels(-cost);
+                p.playNotifySound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.0F);
                 int left = qty;
                 while (left > 0) {
                     ItemStack stack = new ItemStack(item);

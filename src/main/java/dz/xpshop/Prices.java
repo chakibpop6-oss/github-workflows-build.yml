@@ -24,18 +24,19 @@ public class Prices {
                 "blueprint", "incomplete", "keycard", "portal", "infested", "advancement",
                 "tacz:"), o -> o instanceof String);
         OVERRIDES = b.comment("Format: modid:item=count,levels").defineList("overrides",
-                List.of("minecraft:diamond=1,30", "minecraft:emerald=1,15", "minecraft:iron_ingot=4,12",
-                        "minecraft:gold_ingot=4,16", "minecraft:ender_pearl=2,22", "minecraft:blaze_rod=2,22",
-                        "minecraft:ender_eye=1,25"), o -> o instanceof String);
+                List.of(), o -> o instanceof String);
         SPEC = b.build();
     }
 
-    // qty = number of items (1-64). Discount starts at 3 items (15%) and grows smoothly to 35% at 64.
+    // qty = number of items (1-64). Up to 5 items: no discount. From 6: 15% growing to 35% at 64.
     static boolean validQty(int qty) { return qty >= 1 && qty <= 64; }
 
+    // set by Market every few in-game days
+    static volatile double market = 1.0;
+
     static int total(Offer o, int qty) {
-        double off = qty < 3 ? 0 : 0.15 + 0.20 * (qty - 3) / 61.0;
-        double price = (double) o.cost() * qty / o.count() * (1 - off);
+        double off = qty <= 5 || o.cost() >= 25 * o.count() ? 0 : 0.15 + 0.20 * (qty - 6) / 58.0;
+        double price = (double) o.cost() * qty / o.count() * (1 - off) * market;
         return Math.max(1, (int) Math.ceil(price - 1e-9));
     }
 
@@ -44,7 +45,33 @@ public class Prices {
         if (!ALLOW_GEAR.get() && (item instanceof TieredItem || item instanceof ArmorItem
                 || item instanceof ProjectileWeaponItem)) return false;
         String id = String.valueOf(ForgeRegistries.ITEMS.getKey(item));
+        int[] t = TABLE.get(id);
+        if (t != null && t[1] == 0) return false;
         return BANNED.get().stream().noneMatch(id::contains);
+    }
+
+    // one line per item in prices.txt: modid:item=count,levels (0 levels = not sold)
+    private static final java.util.Map<String, int[]> TABLE = new java.util.HashMap<>();
+
+    static {
+        try (var in = Prices.class.getResourceAsStream("/prices.txt")) {
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                String[] a = line.split("[=,]");
+                if (a.length == 3) TABLE.put(a[0], new int[]{Integer.parseInt(a[1]), Integer.parseInt(a[2])});
+            }
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("prices.txt", e);
+        }
+    }
+
+    static boolean hasRoom(net.minecraft.world.entity.player.Player p, Item item, int qty) {
+        ItemStack proto = new ItemStack(item);
+        int room = 0;
+        for (ItemStack s : p.getInventory().items) {
+            if (s.isEmpty()) room += proto.getMaxStackSize();
+            else if (ItemStack.isSameItemSameTags(s, proto)) room += Math.max(0, s.getMaxStackSize() - s.getCount());
+        }
+        return room >= qty;
     }
 
     public static Offer offer(Item item) {
@@ -57,6 +84,8 @@ public class Prices {
                 } catch (NumberFormatException ignored) {}
             }
         }
+        int[] t = TABLE.get(id);
+        if (t != null) return scaled(t[0], t[1]);
         ItemStack stack = new ItemStack(item);
         int count = stack.getMaxStackSize() >= 64 ? 8 : 1;
         int cost = 8;

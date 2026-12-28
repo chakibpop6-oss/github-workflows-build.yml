@@ -114,7 +114,8 @@ public class ShopScreen extends Screen {
             g.fill(x, y, x + w, y + h, 0x66000000); // darken so items stay readable
         }
         int level = minecraft.player.experienceLevel;
-        buy.active = selected != null && Prices.validQty(qty) && level >= Prices.total(Prices.offer(selected), qty);
+        buy.active = selected != null && Prices.validQty(qty) && level >= Prices.total(Prices.offer(selected), qty)
+                && Prices.hasRoom(minecraft.player, selected, qty);
         super.render(g, mx, my, partial);
         int start = page * COLS * ROWS;
         for (int n = 0; n < COLS * ROWS && start + n < shown.size(); n++) {
@@ -122,12 +123,14 @@ public class ShopScreen extends Screen {
             if (shown.get(start + n) == selected) g.fill(x, y, x + CELL, y + CELL, 0x8055FF55);
             g.renderItem(new ItemStack(shown.get(start + n)), x + 2, y + 2);
         }
-        g.drawCenteredString(font, "XP: " + level + "   " + (page + 1) + "/" + pages(),
+        g.drawCenteredString(font, "XP: " + level + "   " + (page + 1) + "/" + pages() + (Prices.market == 1.0 ? "" : "   price x" + Prices.market),
                 width / 2, top + ROWS * CELL + 9, 0x80FF20);
         Component line = selected == null ? Component.literal("Click an item")
                 : new ItemStack(selected).getHoverName().copy()
                         .append(" x" + qty + " = " + (qty > 0 ? Prices.total(Prices.offer(selected), qty) : 0) + " LVL");
         g.drawCenteredString(font, line, width / 2, top + ROWS * CELL + 27, 0xFFFFFF);
+        if (selected != null && qty > 0 && !Prices.hasRoom(minecraft.player, selected, qty))
+            g.drawCenteredString(font, "ما فيه مكان في الحقيبة", width / 2, top + ROWS * CELL + 62, 0xFF5555);
         Item item = at(mx, my);
         if (item != null)
             g.renderComponentTooltip(font, List.of(new ItemStack(item).getHoverName(),
