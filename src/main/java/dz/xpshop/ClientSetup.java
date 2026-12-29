@@ -26,7 +26,13 @@ public class ClientSetup {
         public static void tick(TickEvent.ClientTickEvent e) {
             Minecraft mc = Minecraft.getInstance();
             while (OPEN.consumeClick())
-                if (mc.player != null && mc.screen == null) mc.setScreen(new ShopScreen());
+                if (mc.player != null && mc.screen == null) {
+                    mc.setScreen(new ShopScreen());
+                    // your own sound: assets/xpshopsimple/sounds/open.ogg
+                    mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                            net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
+                                    new net.minecraft.resources.ResourceLocation(XpShop.ID, "open")), 1.0F));
+                }
         }
     }
 }
