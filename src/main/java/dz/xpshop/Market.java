@@ -30,9 +30,9 @@ public class Market {
         random.nextLong();
         Prices.market = !eventDay ? 1.0 : random.nextFloat() < 0.75F ? 3.0 : 0.5;
 
-        String text = Prices.market > 1 ? "[المتجر] غلاء! الأسعار x3 اليوم فقط"
-                : Prices.market < 1 ? "[المتجر] تخفيضات! الأسعار بالنصف اليوم فقط"
-                : "[المتجر] رجعت الأسعار عادية";
+        String text = Prices.market > 1 ? "[Shop] Inflation! Prices x3 today only"
+                : Prices.market < 1 ? "[Shop] Sale! Half price today only"
+                : "[Shop] Prices are back to normal";
         if (!eventDay && before == 1.0) return; // nothing changed, stay quiet
         ChatFormatting color = Prices.market > 1 ? ChatFormatting.RED : ChatFormatting.GREEN;
         server.getPlayerList().broadcastSystemMessage(Component.literal(text).withStyle(color), false);

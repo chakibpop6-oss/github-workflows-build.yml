@@ -1,22 +1,17 @@
 package dz.xpshop;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 import java.util.Arrays;
 import java.util.List;
 
-// Lucky box: 5 levels (follows the market), 3 per day, rare guaranteed after 20 bad boxes
+// Lucky box: 3 levels (follows the market), 3 per day, rare guaranteed after 20 bad boxes
 public class LootBox {
     public static final ResourceLocation ID = new ResourceLocation(XpShop.ID, "lucky_box");
-    static final int BASE_PRICE = 5, PER_DAY = 3, PITY = 20;
+    static final int BASE_PRICE = 3, PER_DAY = 3, PITY = 20;
 
     static int price() {
         return (int) Math.ceil(BASE_PRICE * Prices.market - 1e-9);
@@ -52,32 +47,38 @@ public class LootBox {
                 .toArray(String[]::new);
     }
 
+    static int tier(double roll) {
+        return roll < 0.5 ? 4 : roll < 2.5 ? 3 : roll < 12.5 ? 2 : roll < 40.5 ? 1 : 0;
+    }
+
+    static List<String> options(int tier) {
+        String[] pool = tier == 4 ? mythic() : tier == 3 ? LEGENDARY : tier == 2 ? RARE : tier == 1 ? GOOD : COMMON;
+        return Arrays.stream(pool)
+                .filter(s -> ForgeRegistries.ITEMS.containsKey(new ResourceLocation(s.split("=")[0])))
+                .toList();
+    }
+
     static void open(ServerPlayer p) {
         var data = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG); // kept after death
         long day = p.server.overworld().getDayTime() / 24000L;
         int used = data.getLong("xpshopDay") == day ? data.getInt("xpshopUsed") : 0;
         int dry = data.getInt("xpshopDry");
 
-        if (used >= PER_DAY) { say(p, "خلصت صناديق اليوم (3)", ChatFormatting.RED); return; }
-        if (p.experienceLevel < price()) { say(p, "لفلك ما يكفي", ChatFormatting.RED); return; }
-        if (p.getInventory().getFreeSlot() < 0) { say(p, "لازم خانة فاضية", ChatFormatting.RED); return; }
+        if (used >= PER_DAY) { refuse(p, "No boxes left today (3 per day)"); return; }
+        if (p.experienceLevel < price()) { refuse(p, "Not enough levels"); return; }
+        if (p.getInventory().getFreeSlot() < 0) { refuse(p, "You need an empty slot"); return; }
 
         double roll = p.getRandom().nextDouble() * 100;
-        int tier = roll < 0.5 ? 4 : roll < 2.5 ? 3 : roll < 12.5 ? 2 : roll < 40.5 ? 1 : 0;
+        int tier = tier(roll);
         if (dry >= PITY && tier < 2) tier = 2;
 
-        String[] pool = tier == 4 ? mythic() : tier == 3 ? LEGENDARY : tier == 2 ? RARE : tier == 1 ? GOOD : COMMON;
-        List<String> options = Arrays.stream(pool)
-                .filter(s -> ForgeRegistries.ITEMS.containsKey(new ResourceLocation(s.split("=")[0])))
-                .toList();
-        if (options.isEmpty()) return;
+        List<String> options = options(tier);
+        if (options.isEmpty()) { refuse(p, "No prize available"); return; }
         String[] prize = options.get(p.getRandom().nextInt(options.size())).split("=");
         ItemStack stack = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(prize[0])),
                 Integer.parseInt(prize[1]));
 
         p.giveExperienceLevels(-price());
-        String text = "[صندوق الحظ] " + new String[]{"عادي", "جيد", "نادر", "أسطوري", "خرافي"}[tier] + ": "
-                + stack.getHoverName().getString() + " x" + stack.getCount();
         if (!p.getInventory().add(stack)) p.drop(stack, false);
 
         data.putLong("xpshopDay", day);
@@ -85,15 +86,10 @@ public class LootBox {
         data.putInt("xpshopDry", tier >= 2 ? 0 : dry + 1);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, data);
 
-        ChatFormatting color = new ChatFormatting[]{ChatFormatting.WHITE, ChatFormatting.GREEN,
-                ChatFormatting.AQUA, ChatFormatting.GOLD, ChatFormatting.LIGHT_PURPLE}[tier];
-        p.sendSystemMessage(Component.literal(text).withStyle(color));
-        SoundEvent sound = tier >= 3 ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE
-                : tier == 2 ? SoundEvents.PLAYER_LEVELUP : SoundEvents.EXPERIENCE_ORB_PICKUP;
-        p.playNotifySound(sound, SoundSource.PLAYERS, 0.7F, 1.0F);
+        XpShop.send(p, new XpShop.Result(prize[0], Integer.parseInt(prize[1]), tier)); // client animates it
     }
 
-    private static void say(ServerPlayer p, String text, ChatFormatting color) {
-        p.sendSystemMessage(Component.literal(text).withStyle(color));
+    private static void refuse(ServerPlayer p, String text) {
+        XpShop.send(p, new XpShop.Result(text, 0, -1));
     }
 }

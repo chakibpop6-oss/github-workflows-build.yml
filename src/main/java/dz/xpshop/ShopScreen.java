@@ -31,10 +31,10 @@ public class ShopScreen extends Screen {
 
     @Override
     protected void init() {
-        left = (width - COLS * CELL - 106) / 2; // room for the lucky box panel
+        left = (width - COLS * CELL) / 2;
         top = Math.max(40, (height - ROWS * CELL) / 2 - 20);
         String old = search == null ? "" : search.getValue();
-        search = new EditBox(font, left, top - 22, COLS * CELL, 16, Component.literal("search"));
+        search = new EditBox(font, left, top - 22, COLS * CELL - 70, 16, Component.literal("search"));
         search.setValue(old);
         search.setResponder(this::filter);
         addRenderableWidget(search);
@@ -60,9 +60,9 @@ public class ShopScreen extends Screen {
             if (selected != null && Prices.validQty(qty))
                 XpShop.NET.sendToServer(new XpShop.Buy(ForgeRegistries.ITEMS.getKey(selected), qty));
         }).bounds(left + 112, y, COLS * CELL - 112, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("افتح (" + LootBox.price() + " LVL)"),
-                        b -> XpShop.NET.sendToServer(new XpShop.Buy(LootBox.ID, 1)))
-                .bounds(left + COLS * CELL + 18, top + 98, 80, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Lucky Box"),
+                        btn -> minecraft.setScreen(new LootBoxScreen(this)))
+                .bounds(left + COLS * CELL - 66, top - 23, 66, 18).build());
         filter(old);
     }
 
@@ -119,13 +119,6 @@ public class ShopScreen extends Screen {
         int level = minecraft.player.experienceLevel;
         buy.active = selected != null && Prices.validQty(qty) && level >= Prices.total(Prices.offer(selected), qty)
                 && Prices.hasRoom(minecraft.player, selected, qty);
-        int px = left + COLS * CELL + 12, mid = px + 46;
-        g.fill(px, top - 22, px + 92, top + 124, 0xC0101010);
-        g.drawCenteredString(font, "صندوق الحظ", mid, top - 14, 0xFFD700);
-        String[] odds = {"عادي 59.5%", "جيد 28%", "نادر 10%", "أسطوري 2%", "خرافي 0.5%"};
-        int[] colors = {0xFFFFFF, 0x55FF55, 0x55FFFF, 0xFFAA00, 0xFF55FF};
-        for (int n = 0; n < odds.length; n++) g.drawCenteredString(font, odds[n], mid, top + 6 + n * 13, colors[n]);
-        g.drawCenteredString(font, "3 باليوم", mid, top + 80, 0xAAAAAA);
         super.render(g, mx, my, partial);
         int start = page * COLS * ROWS;
         for (int n = 0; n < COLS * ROWS && start + n < shown.size(); n++) {
@@ -140,7 +133,7 @@ public class ShopScreen extends Screen {
                         .append(" x" + qty + " = " + (qty > 0 ? Prices.total(Prices.offer(selected), qty) : 0) + " LVL");
         g.drawCenteredString(font, line, width / 2, top + ROWS * CELL + 27, 0xFFFFFF);
         if (selected != null && qty > 0 && !Prices.hasRoom(minecraft.player, selected, qty))
-            g.drawCenteredString(font, "ما فيه مكان في الحقيبة", width / 2, top + ROWS * CELL + 62, 0xFF5555);
+            g.drawCenteredString(font, "Inventory is full", width / 2, top + ROWS * CELL + 62, 0xFF5555);
         Item item = at(mx, my);
         if (item != null)
             g.renderComponentTooltip(font, List.of(new ItemStack(item).getHoverName(),

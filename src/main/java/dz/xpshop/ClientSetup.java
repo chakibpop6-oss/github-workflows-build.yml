@@ -14,6 +14,10 @@ public class ClientSetup {
     static final KeyMapping OPEN = new KeyMapping("XP Shop", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_RIGHT_BRACKET, "Simple XP Shop");
 
+    static void lootResult(XpShop.Result r) {
+        if (Minecraft.getInstance().screen instanceof LootBoxScreen screen) screen.result(r);
+    }
+
     @Mod.EventBusSubscriber(modid = XpShop.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ModBus {
         @SubscribeEvent

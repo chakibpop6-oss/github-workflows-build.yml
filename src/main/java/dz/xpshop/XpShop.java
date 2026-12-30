@@ -18,11 +18,28 @@ import java.util.function.Supplier;
 public class XpShop {
     public static final String ID = "xpshopsimple";
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(ID, "main"), () -> "1", "1"::equals, "1"::equals);
+            new ResourceLocation(ID, "main"), () -> "2", "2"::equals, "2"::equals);
 
     public XpShop() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Prices.SPEC);
         NET.registerMessage(0, Buy.class, Buy::write, Buy::read, Buy::handle);
+        NET.registerMessage(1, Result.class, Result::write, Result::read, Result::handle);
+    }
+
+    static void send(ServerPlayer p, Result r) {
+        NET.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), r);
+    }
+
+    // server -> client: lucky box result (text = item id, or the reason when tier is -1)
+    public record Result(String text, int count, int tier) {
+        void write(FriendlyByteBuf buf) { buf.writeUtf(text); buf.writeVarInt(count); buf.writeInt(tier); }
+        static Result read(FriendlyByteBuf buf) { return new Result(buf.readUtf(), buf.readVarInt(), buf.readInt()); }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
+                    net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> ClientSetup.lootResult(this)));
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     public record Buy(ResourceLocation id, int qty) {
@@ -41,11 +58,11 @@ public class XpShop {
                 Prices.Offer o = Prices.offer(item);
                 int cost = Prices.total(o, qty);
                 if (p.experienceLevel < cost) {
-                    p.displayClientMessage(Component.literal("لفلك ما يكفي"), true);
+                    p.displayClientMessage(Component.literal("Not enough levels"), true);
                     return;
                 }
                 if (!Prices.hasRoom(p, item, qty)) {
-                    p.displayClientMessage(Component.literal("ما فيه مكان في الحقيبة"), true);
+                    p.displayClientMessage(Component.literal("Inventory is full"), true);
                     return;
                 }
                 p.giveExperienceLevels(-cost);
