@@ -32,6 +32,10 @@ public class XpShop {
         void handle(Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer p = ctx.get().getSender();
+                if (p != null && id.equals(LootBox.ID)) {
+                    LootBox.open(p);
+                    return;
+                }
                 var item = ForgeRegistries.ITEMS.getValue(id);
                 if (p == null || item == null || !Prices.allowed(item) || !Prices.validQty(qty)) return;
                 Prices.Offer o = Prices.offer(item);

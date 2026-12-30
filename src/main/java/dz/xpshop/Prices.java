@@ -19,7 +19,7 @@ public class Prices {
         ALLOW_GEAR = b.comment("Sell weapons, tools and armor").define("allowGear", false);
         BANNED = b.comment("Items whose id contains any of these are not sold").defineList("banned", List.of(
                 "netherite", "ancient_debris", "elytra", "totem_of", "nether_star", "beacon", "dragon_",
-                "enchanted", "shulker", "bedrock", "command_block", "barrier", "spawn_egg", "spawner",
+                "enchanted", "bedrock", "command_block", "barrier", "spawn_egg", "spawner",
                 "structure_", "jigsaw", "debug_stick", "minecraft:light", "end_portal", "creative",
                 "blueprint", "incomplete", "keycard", "portal", "infested", "advancement",
                 "tacz:"), o -> o instanceof String);
@@ -35,14 +35,17 @@ public class Prices {
     static volatile double market = 1.0;
 
     static int total(Offer o, int qty) {
-        double off = qty <= 5 || o.cost() >= 25 * o.count() ? 0 : 0.15 + 0.20 * (qty - 6) / 58.0;
+        double off = qty <= 5 || o.cost() >= 15 * o.count() ? 0 : 0.15 + 0.20 * (qty - 6) / 58.0;
         double price = (double) o.cost() * qty / o.count() * (1 - off) * market;
         return Math.max(1, (int) Math.ceil(price - 1e-9));
     }
 
     public static boolean allowed(Item item) {
         if (item == Items.AIR) return false;
-        if (!ALLOW_GEAR.get() && (item instanceof TieredItem || item instanceof ArmorItem
+        boolean basic = String.valueOf(ForgeRegistries.ITEMS.getKey(item)).matches(
+                "minecraft:(((wooden|stone|leather|golden|chainmail|iron|diamond)_"
+                + "(sword|pickaxe|axe|shovel|hoe|helmet|chestplate|leggings|boots))|bow|crossbow)");
+        if (!ALLOW_GEAR.get() && !basic && (item instanceof TieredItem || item instanceof ArmorItem
                 || item instanceof ProjectileWeaponItem)) return false;
         String id = String.valueOf(ForgeRegistries.ITEMS.getKey(item));
         int[] t = TABLE.get(id);

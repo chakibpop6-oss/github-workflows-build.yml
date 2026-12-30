@@ -9,29 +9,31 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import java.util.Random;
 
-// Every 5 in-game days: 75% all prices x3, 25% all prices x0.5
+// Every 5th in-game day, for that day only: 75% all prices x3, 25% all prices x0.5
 @Mod.EventBusSubscriber(modid = XpShop.ID)
 public class Market {
-    private static final long PERIOD_TICKS = 5 * 24000L;
-    private static long last = -1;
+    private static long last = -1; // last in-game day that was checked
 
     @SubscribeEvent
     public static void tick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         MinecraftServer server = e.getServer();
         if (server.getPlayerList().getPlayerCount() == 0) return;
-        long period = server.overworld().getDayTime() / PERIOD_TICKS;
-        if (period == last) return;
-        last = period;
+        long day = server.overworld().getDayTime() / 24000L;
+        if (day == last) return;
+        last = day;
+        boolean eventDay = day > 0 && day % 5 == 0;
+        double before = Prices.market;
 
-        // same world + same period = same result, so reloading does not reroll
-        Random random = new Random(server.overworld().getSeed() + period * 0x9E3779B97F4A7C15L);
+        // same world + same day = same result, so reloading does not reroll
+        Random random = new Random(server.overworld().getSeed() + day * 0x9E3779B97F4A7C15L);
         random.nextLong();
-        Prices.market = period == 0 ? 1.0 : random.nextFloat() < 0.75F ? 3.0 : 0.5;
+        Prices.market = !eventDay ? 1.0 : random.nextFloat() < 0.75F ? 3.0 : 0.5;
 
-        String text = Prices.market > 1 ? "[المتجر] غلاء! الأسعار x3 لمدة 5 أيام"
-                : Prices.market < 1 ? "[المتجر] تخفيضات! الأسعار بالنصف لمدة 5 أيام"
-                : "[المتجر] الأسعار عادية";
+        String text = Prices.market > 1 ? "[المتجر] غلاء! الأسعار x3 اليوم فقط"
+                : Prices.market < 1 ? "[المتجر] تخفيضات! الأسعار بالنصف اليوم فقط"
+                : "[المتجر] رجعت الأسعار عادية";
+        if (!eventDay && before == 1.0) return; // nothing changed, stay quiet
         ChatFormatting color = Prices.market > 1 ? ChatFormatting.RED : ChatFormatting.GREEN;
         server.getPlayerList().broadcastSystemMessage(Component.literal(text).withStyle(color), false);
     }
