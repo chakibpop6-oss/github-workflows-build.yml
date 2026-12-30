@@ -49,6 +49,10 @@ public class XpShop {
         void handle(Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer p = ctx.get().getSender();
+                if (p != null && id.equals(Refund.ID)) {
+                    Refund.run(p);
+                    return;
+                }
                 if (p != null && id.equals(LootBox.ID)) {
                     LootBox.open(p);
                     return;
@@ -66,6 +70,7 @@ public class XpShop {
                     return;
                 }
                 p.giveExperienceLevels(-cost);
+                Refund.remember(p, item, qty, cost);
                 p.playNotifySound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
                         net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.0F);
                 int left = qty;

@@ -63,6 +63,9 @@ public class ShopScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Lucky Box"),
                         btn -> minecraft.setScreen(new LootBoxScreen(this)))
                 .bounds(left + COLS * CELL - 66, top - 23, 66, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("Refund"),
+                        btn -> XpShop.NET.sendToServer(new XpShop.Buy(Refund.ID, 1)))
+                .bounds(left - 54, top, 50, 18).build());
         filter(old);
     }
 
@@ -95,6 +98,7 @@ public class ShopScreen extends Screen {
     public boolean mouseClicked(double x, double y, int button) {
         Item item = at(x, y);
         if (item != null && button == 0) {
+            if (item != selected) setQty(1); // 3) new item starts from 1 again
             selected = item;
             return true;
         }

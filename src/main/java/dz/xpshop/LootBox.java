@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 
 // Lucky box: 3 levels (follows the market), 3 per day, rare guaranteed after 20 bad boxes
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = XpShop.ID)
 public class LootBox {
     public static final ResourceLocation ID = new ResourceLocation(XpShop.ID, "lucky_box");
     static final int BASE_PRICE = 3, PER_DAY = 3, PITY = 20;
@@ -47,6 +48,21 @@ public class LootBox {
                 .toArray(String[]::new);
     }
 
+    private static final int DELAY_TICKS = 134; // same length as the reel animation
+
+    // saved on the player, so a prize is not lost if the game closes mid-spin
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void deliver(net.minecraftforge.event.TickEvent.PlayerTickEvent e) {
+        if (e.phase != net.minecraftforge.event.TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)
+                || !p.isAlive()) return;
+        var data = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        if (!data.contains("xpshopPrize")
+                || p.server.overworld().getGameTime() < data.getLong("xpshopPrizeAt")) return;
+        ItemStack stack = ItemStack.of(data.getCompound("xpshopPrize"));
+        data.remove("xpshopPrize");
+        if (!p.getInventory().add(stack)) p.drop(stack, false);
+    }
+
     static int tier(double roll) {
         return roll < 0.5 ? 4 : roll < 2.5 ? 3 : roll < 12.5 ? 2 : roll < 40.5 ? 1 : 0;
     }
@@ -64,6 +80,7 @@ public class LootBox {
         int used = data.getLong("xpshopDay") == day ? data.getInt("xpshopUsed") : 0;
         int dry = data.getInt("xpshopDry");
 
+        if (data.contains("xpshopPrize")) { refuse(p, "Wait for the current box"); return; }
         if (used >= PER_DAY) { refuse(p, "No boxes left today (3 per day)"); return; }
         if (p.experienceLevel < price()) { refuse(p, "Not enough levels"); return; }
         if (p.getInventory().getFreeSlot() < 0) { refuse(p, "You need an empty slot"); return; }
@@ -79,7 +96,8 @@ public class LootBox {
                 Integer.parseInt(prize[1]));
 
         p.giveExperienceLevels(-price());
-        if (!p.getInventory().add(stack)) p.drop(stack, false);
+        data.put("xpshopPrize", stack.save(new net.minecraft.nbt.CompoundTag()));
+        data.putLong("xpshopPrizeAt", p.server.overworld().getGameTime() + DELAY_TICKS);
 
         data.putLong("xpshopDay", day);
         data.putInt("xpshopUsed", used + 1);
