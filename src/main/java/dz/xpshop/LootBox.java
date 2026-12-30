@@ -48,7 +48,7 @@ public class LootBox {
                 .toArray(String[]::new);
     }
 
-    private static final int DELAY_TICKS = 134; // same length as the reel animation
+    private static final int DELAY_TICKS = 68; // same length as the reel animation
 
     // saved on the player, so a prize is not lost if the game closes mid-spin
     @net.minecraftforge.eventbus.api.SubscribeEvent

@@ -14,7 +14,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.*;
 
 public class LootBoxScreen extends Screen {
-    private static final int SLOT = 44, REEL = 48, WINNER = 40, SPIN_MS = 6000, PULL_MS = 250, SETTLE_MS = 400;
+    private static final int SLOT = 44, REEL = 48, WINNER = 40, SPIN_MS = 2800, PULL_MS = 200, SETTLE_MS = 350;
     static final int[] COLORS = {0xFFB0B8C4, 0xFF4B8BFF, 0xFFA855F7, 0xFFFF4FA3, 0xFFFFC53D};
     static final String[] NAMES = {"Common", "Good", "Rare", "Legendary", "MYTHIC"};
     private static final String[] ODDS = {"59.5%", "28%", "10%", "2%", "0.5%"};
@@ -53,9 +53,6 @@ public class LootBoxScreen extends Screen {
     protected void init() {
         open = addRenderableWidget(Button.builder(Component.literal("OPEN"), b -> {
             waiting = true;
-            play(own("box"), 1.0F, 1.0F); // optional: sounds/box.ogg
-            play(own("goodluck"), 1.0F, 1.0F);
-            play(own("chime"), 1.0F, 0.6F);
             message = "";
             XpShop.NET.sendToServer(new XpShop.Buy(LootBox.ID, 1));
         }).bounds(width / 2 - 62, height / 2 + 62, 124, 20).build());
@@ -80,7 +77,9 @@ public class LootBoxScreen extends Screen {
         start = Util.getMillis();
         spinning = true;
         landedAt = 0;
+        play(own("box"), 1.0F, 1.0F); // your sound, about 30% louder than the effects
         play(own("spin"), 1.0F, 1.0F);
+        play(own("chime"), 1.0F, 1.0F);
     }
 
     private static SoundEvent own(String name) {
@@ -94,7 +93,7 @@ public class LootBoxScreen extends Screen {
     private void finish() {
         spinning = false;
         landedAt = Util.getMillis();
-        play(own("land"), 1.0F, 0.9F);
+        play(own("land"), 1.0F, 1.0F);
         Card c = reel.get(WINNER);
         message = NAMES[c.tier()] + ": " + c.stack().getHoverName().getString() + " x" + c.stack().getCount();
         messageColor = COLORS[c.tier()];
@@ -183,7 +182,7 @@ public class LootBoxScreen extends Screen {
             if (slot != lastSlot) {
                 lastSlot = slot;
                 float progress = Math.min(1F, (now - start) / (float) (PULL_MS + SPIN_MS));
-                play(own("tick"), 1.15F - 0.25F * progress, 0.6F); // tick drops with speed
+                play(own("tick"), 1.15F - 0.25F * progress, 1.0F); // tick drops with speed
             }
             if (now - start >= PULL_MS + SPIN_MS + SETTLE_MS) finish();
         }

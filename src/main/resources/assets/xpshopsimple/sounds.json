@@ -1,1 +1,1 @@
-{"open": {"sounds": ["xpshopsimple:open"]}, "goodluck": {"sounds": ["xpshopsimple:goodluck"]}, "chime": {"sounds": ["xpshopsimple:chime"]}, "spin": {"sounds": ["xpshopsimple:spin"]}, "land": {"sounds": ["xpshopsimple:land"]}, "box": {"sounds": ["xpshopsimple:box"]}, "tick": {"sounds": ["xpshopsimple:tick"]}}
+{"open": {"sounds": ["xpshopsimple:open"]}, "land": {"sounds": ["xpshopsimple:land"]}, "box": {"sounds": ["xpshopsimple:box"]}, "tick": {"sounds": ["xpshopsimple:tick"]}, "spin": {"sounds": ["xpshopsimple:spin"]}, "chime": {"sounds": ["xpshopsimple:chime"]}}

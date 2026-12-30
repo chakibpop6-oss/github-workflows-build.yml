@@ -50,7 +50,7 @@ public class XpShop {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer p = ctx.get().getSender();
                 if (p != null && id.equals(Refund.ID)) {
-                    Refund.run(p);
+                    Refund.open(p);
                     return;
                 }
                 if (p != null && id.equals(LootBox.ID)) {
